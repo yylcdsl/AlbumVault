@@ -1,0 +1,14 @@
+{
+  "_comment": "rehanman.com 站点配置，按 2026-11-21 的页面结构编写",
+  "title_selector": "h1",
+  "chapter_link_selector": "div.chapter-content a",
+  "chapter_title_strip_pattern": "\\s+F\\s+FREE\\s*$",
+  "image_selector": "img[alt*='page']",
+  "image_url_pattern": "img\\.rehanman\\.com",
+  "image_attrs": ["src", "data-src"],
+  "image_alt_pattern": "page\\s*\\d+|第\\s*\\d+\\s*页",
+  "max_auto_images": 500,
+  "headers": {
+    "Referer": "https://rehanman.com/"
+  }
+}

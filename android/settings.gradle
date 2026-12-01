@@ -1,0 +1,6 @@
+include ':utils'
+include ':viewmodel'
+include ':model'
+include ':sync'
+include ':app'
+rootProject.name = "Album"

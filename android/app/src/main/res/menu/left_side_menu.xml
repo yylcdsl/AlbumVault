@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/workoutEntry"
+        android:title="@string/workout" />
+    <item
+        android:id="@+id/comicFragment"
+        android:title="@string/comic" />
+    <item
+        android:id="@+id/recycleFragment"
+        android:title="@string/recycle" />
+    <item
+        android:id="@+id/settingsEntry"
+        android:title="@string/settings_title" />
+</menu>

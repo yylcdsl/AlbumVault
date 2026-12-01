@@ -1,0 +1,33 @@
+{
+  "protocol_version": 1,
+  "magic": "ALBS",
+  "frame": {
+    "header_size": 16,
+    "tag_size": 32,
+    "header_hex": "414c425301100001000000010000000b",
+    "payload": "hello album",
+    "hmac_sha256_hex": "42b7e7130cc22d4073b3985838ce27c9c269366320d30a7ddfd48c9a2fc2fdf9"
+  },
+  "hash": {
+    "payload": "hello album",
+    "sha256_hex": "23177c4e745ade0cd867107dbf6f7cdf20a30b2cd24425cc2d093d6b68670956"
+  },
+  "pairing": {
+    "code": "123456",
+    "dev_a": "a1b2c3d4-0000-0000-0000-000000000001",
+    "dev_b": "b1b2c3d4-0000-0000-0000-000000000002",
+    "pbkdf2_iterations": 10000,
+    "key_size": 32,
+    "nonce_size": 16,
+    "long_term_key_hex": "ee3e33a606c7bcc211cd6800171b1cb75aafe3c4c617d64464d89534dba9758e",
+    "client_nonce": "000102030405060708090a0b0c0d0e0f",
+    "server_nonce": "101112131415161718191a1b1c1d1e1f",
+    "auth_proof_hex": "791a946dcdd263f3c96f0f1237ea1eae20a9d959eb2c1065634d042d12e441e9"
+  },
+  "network": {
+    "tcp_port": 51234,
+    "udp_port": 51235,
+    "discovery_service": "album-sync",
+    "discovery_interval_ms": 2000
+  }
+}

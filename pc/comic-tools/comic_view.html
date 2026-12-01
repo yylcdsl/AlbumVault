@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>阅读漫画</title>
+<style>
+  :root {
+    --bg:#16171b; --card:#1f2127; --card2:#262932; --line:#333744;
+    --fg:#e6e8ee; --muted:#8d93a3; --accent:#4f8cff; --ok:#43b581; --err:#e05c5c;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; background:var(--bg); color:var(--fg);
+    font:14px/1.6 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  .topbar {
+    position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:12px;
+    padding:10px 20px; background:rgba(22,23,27,.94); border-bottom:1px solid var(--line);
+    backdrop-filter:blur(8px);
+  }
+  .topbar .name { flex:1; min-width:0; font-weight:600; font-size:15px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .topbar .sub { color:var(--muted); font-size:12px; font-weight:400; }
+  button {
+    background:var(--card2); color:var(--fg); border:1px solid var(--line);
+    border-radius:8px; padding:7px 13px; font:inherit; cursor:pointer;
+  }
+  button:hover { border-color:var(--accent); }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  .list { max-width:1080px; margin:0 auto; padding:18px 20px 60px;
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:10px; }
+  .ch {
+    background:var(--card); border:1px solid var(--line); border-radius:10px;
+    padding:11px 13px; cursor:pointer; transition:.15s;
+  }
+  .ch:hover { border-color:var(--accent); background:var(--card2); }
+  .ch .label { font-weight:600; font-size:14px; }
+  .ch .cname { color:var(--muted); font-size:12px; margin-top:2px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ch .count { color:var(--muted); font-size:12px; margin-top:6px; }
+  .ch .tag {
+    display:inline-block; vertical-align:middle; margin-left:6px; padding:0 5px;
+    font-size:11px; font-weight:400; line-height:16px; color:var(--muted);
+    border:1px solid #4a4f5e; border-radius:4px; background:#2a2d36;
+  }
+  .ch.notice { opacity:.62; }
+  .ch.notice:hover { opacity:.9; }
+  .list.covers { max-width:1180px; grid-template-columns:repeat(auto-fill, minmax(185px, 1fr)); gap:22px 20px; }
+  .comic { cursor:pointer; transition:.15s; }
+  .comic .thumb {
+    position:relative; width:100%; aspect-ratio:3/4; overflow:hidden;
+    background:#0f1014; border:1px solid var(--line); border-radius:10px;
+  }
+  .comic .thumb img { display:block; width:100%; height:100%; object-fit:cover; }
+  .comic .phc {
+    display:flex; align-items:center; justify-content:center; height:100%;
+    color:var(--muted); font-size:26px;
+  }
+  .comic:hover .thumb { border-color:var(--accent); }
+  .comic:hover .thumb img { opacity:.85; }
+  .comic .cname {
+    margin-top:9px; font-weight:600; font-size:14px; line-height:1.35;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  .comic .ccount { color:var(--muted); font-size:12px; margin-top:2px; }
+  .comic .pick {
+    position:absolute; top:8px; right:8px; width:24px; height:24px; border-radius:50%;
+    display:none; align-items:center; justify-content:center; font-size:13px;
+    color:#cfd4e0; background:rgba(0,0,0,.62); border:1.5px solid #666;
+  }
+  body.picking .comic .pick { display:flex; }
+  body.picking .comic { cursor:pointer; }
+  .comic.selected .thumb { outline:none; }
+  .comic.selected .thumb::after {
+    content:""; position:absolute; inset:0; box-shadow:inset 0 0 0 3px var(--accent);
+    background:linear-gradient(rgba(79,140,255,.20), rgba(79,140,255,.20));
+  }
+  .comic.selected .pick {
+    background:var(--accent); border-color:#fff; color:#fff;
+    width:28px; height:28px; top:6px; right:6px;
+    box-shadow:0 0 0 3px rgba(79,140,255,.35);
+  }
+  .comic.selected .cname { color:var(--accent); }
+  .comic.selected .ccount { color:#9db6f2; }
+  button.danger { border-color:var(--err); color:var(--err); }
+  button.danger:hover { background:rgba(224,92,92,.12); }
+  .selinfo { color:var(--muted); font-size:13px; white-space:nowrap; }
+  .overlay {
+    position:fixed; inset:0; z-index:20; display:none; align-items:center; justify-content:center;
+    background:rgba(0,0,0,.55); backdrop-filter:blur(2px);
+  }
+  .dialog {
+    width:420px; max-width:88vw; background:var(--card); border:1px solid var(--line);
+    border-radius:12px; padding:18px 20px;
+  }
+  .dialog .dtitle { font-weight:600; margin-bottom:12px; }
+  .dialog .dbar { height:6px; border-radius:99px; overflow:hidden; background:#2a2d36; }
+  .dialog .dbar span { display:block; height:100%; width:0; background:var(--accent); transition:width .2s; }
+  .dialog .dtext { color:var(--muted); font-size:12px; margin-top:10px;
+    white-space:pre-wrap; word-break:break-all; }
+  .dialog .dlist {
+    max-height:230px; overflow:auto; margin:4px 0 10px; padding:8px 12px;
+    background:#1a1c22; border:1px solid var(--line); border-radius:8px;
+  }
+  .dialog .dlist div { font-size:13px; padding:3px 0; display:flex; justify-content:space-between; gap:12px; }
+  .dialog .dlist span { color:var(--muted); font-size:12px; white-space:nowrap; }
+  .dialog .dnote { color:#d9a441; font-size:12px; margin-bottom:14px; }
+  .dialog .dactions { display:flex; justify-content:flex-end; gap:10px; }
+  button.danger.solid { background:var(--err); border-color:var(--err); color:#fff; }
+  button.danger.solid:hover { filter:brightness(1.08); }
+  .reader { max-width:1000px; margin:0 auto; padding:0 0 80px; }
+  .reader img { display:block; width:100%; height:auto; background:#0f1014; }
+  .ph {
+    min-height:120px; display:flex; align-items:center; justify-content:center;
+    color:var(--muted); font-size:13px;
+  }
+  .empty { max-width:900px; margin:60px auto; text-align:center; color:var(--muted); }
+  .hint { padding:10px 20px; color:var(--muted); font-size:13px; max-width:1080px; margin:0 auto; }
+  .toast {
+    position:fixed; left:50%; bottom:24px; transform:translateX(-50%);
+    background:var(--card2); border:1px solid var(--line); border-radius:8px;
+    padding:9px 16px; font-size:13px; opacity:0; pointer-events:none; transition:.25s; z-index:9;
+  }
+  .toast.show { opacity:1; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <button id="backBtn" style="display:none" onclick="showList()">← 目录</button>
+  <div class="name"><span id="vTitle">加载中…</span> <span class="sub" id="vSub"></span></div>
+  <span class="selinfo" id="selInfo" style="display:none">已选 0 部</span>
+  <button id="pickBtn" style="display:none" onclick="enterPick()">多选</button>
+  <button id="pickAllBtn" style="display:none" onclick="pickAll()">全选</button>
+  <button id="pickDelBtn" class="danger" style="display:none" onclick="deletePicked()">删除</button>
+  <button id="pickExitBtn" style="display:none" onclick="exitPick()">取消</button>
+  <button id="prevBtn" style="display:none" onclick="stepChapter(-1)">上一章</button>
+  <button id="nextBtn" style="display:none" onclick="stepChapter(1)">下一章</button>
+</div>
+<div class="hint" id="hint"></div>
+<div class="list" id="listView"></div>
+<div class="reader" id="readerView" style="display:none"><div id="pages"></div></div>
+<div class="empty" id="empty" style="display:none">没有可显示的章节</div>
+<div class="toast" id="toast"></div>
+<div class="overlay" id="delOverlay">
+  <div class="dialog">
+    <div class="dtitle" id="delTitle">正在删除…</div>
+    <div class="dbar"><span id="delBar"></span></div>
+    <div class="dtext" id="delText">正在统计文件…</div>
+  </div>
+</div>
+<div class="overlay" id="confirmOverlay">
+  <div class="dialog">
+    <div class="dtitle" id="confirmTitle">确认删除</div>
+    <div class="dlist" id="confirmList"></div>
+    <div class="dnote">文件会直接从磁盘删除，不进回收站，删掉后只能重新下载。</div>
+    <div class="dactions">
+      <button onclick="closeConfirm(false)">取消</button>
+      <button class="danger solid" onclick="closeConfirm(true)">删除</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DIR = new URLSearchParams(location.search).get('dir') || '';
+let chapters = [];
+let libraryComics = [];
+let current = -1;
+let loading = false;
+let picking = false;
+const selected = new Set();
+let deleteTimer = null;
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+async function jget(url) {
+  const r = await fetch(url, {cache: 'no-store'});
+  return r.json();
+}
+
+/** 阅读页地址：带 dir，可选带章节目录 */
+function viewUrl(chapterDir) {
+  return '/view?dir=' + encodeURIComponent(DIR)
+    + (chapterDir ? '&ch=' + encodeURIComponent(chapterDir) : '');
+}
+
+async function loadLibrary() {
+  const data = await jget('/api/library');
+  document.getElementById('vTitle').textContent = '已下载';
+  document.title = '已下载漫画';
+  if (data.error) {
+    document.getElementById('hint').textContent = data.error;
+    document.getElementById('listView').style.display = 'none';
+    document.getElementById('empty').style.display = 'block';
+    return;
+  }
+  document.getElementById('vSub').textContent = data.root || '';
+  if (!data.comics.length) {
+    document.getElementById('hint').textContent = '这个保存目录下还没有下载好的漫画';
+    document.getElementById('listView').style.display = 'none';
+    document.getElementById('empty').style.display = 'block';
+    return;
+  }
+  document.getElementById('hint').textContent = '共 ' + data.comics.length + ' 部';
+  document.getElementById('listView').className = 'list covers';
+  document.getElementById('pickBtn').style.display = '';
+  libraryComics = data.comics;
+  document.getElementById('listView').innerHTML = data.comics.map((c, i) => `
+    <div class="comic" data-i="${i}" onclick="onComicClick(event, ${i})">
+      <div class="pick">✓</div>
+      <div class="thumb">${c.cover
+        ? `<img src="${c.cover}" loading="lazy" alt="${esc(c.title)}">`
+        : `<div class="phc">${esc((c.title || '?').slice(0, 1))}</div>`}</div>
+      <div class="cname">${esc(c.title)}</div>
+      <div class="ccount">共 ${c.real_chapters != null ? c.real_chapters : c.chapters} 章${
+        c.notices ? ` · ${c.notices} 条公告` : ''}</div>
+    </div>`).join('');
+}
+
+/* ---------- 多选删除 ---------- */
+function enterPick() {
+  picking = true;
+  document.body.classList.add('picking');
+  document.getElementById('pickBtn').style.display = 'none';
+  document.getElementById('pickAllBtn').style.display = '';
+  document.getElementById('pickDelBtn').style.display = '';
+  document.getElementById('pickExitBtn').style.display = '';
+  document.getElementById('selInfo').style.display = '';
+  document.getElementById('hint').textContent = '点选要删除的漫画，确认后点「删除」';
+  refreshPickUI();
+}
+
+function exitPick() {
+  picking = false;
+  selected.clear();
+  document.body.classList.remove('picking');
+  document.getElementById('pickBtn').style.display = '';
+  document.getElementById('pickAllBtn').style.display = 'none';
+  document.getElementById('pickDelBtn').style.display = 'none';
+  document.getElementById('pickExitBtn').style.display = 'none';
+  document.getElementById('selInfo').style.display = 'none';
+  document.querySelectorAll('.comic').forEach(el => el.classList.remove('selected'));
+  document.getElementById('hint').textContent =
+    '共 ' + libraryComics.length + ' 部';
+  refreshPickUI();
+}
+
+function onComicClick(ev, index) {
+  if (picking) {
+    ev.preventDefault();
+    togglePick(index);
+    return;
+  }
+  openComicDir(index);
+}
+
+function togglePick(index) {
+  if (selected.has(index)) selected.delete(index); else selected.add(index);
+  const el = document.querySelector('.comic[data-i="' + index + '"]');
+  if (el) el.classList.toggle('selected', selected.has(index));
+  refreshPickUI();
+}
+
+function refreshPickUI() {
+  document.getElementById('selInfo').textContent = '已选 ' + selected.size + ' 部';
+  document.getElementById('pickDelBtn').disabled = selected.size === 0;
+  document.getElementById('pickAllBtn').textContent =
+    (selected.size === libraryComics.length && libraryComics.length > 0) ? '全不选' : '全选';
+}
+
+function pickAll() {
+  const allPicked = selected.size === libraryComics.length && libraryComics.length > 0;
+  selected.clear();
+  if (!allPicked) libraryComics.forEach((c, i) => selected.add(i));
+  document.querySelectorAll('.comic').forEach(el => {
+    el.classList.toggle('selected', selected.has(Number(el.dataset.i)));
+  });
+  refreshPickUI();
+}
+
+async function deletePicked() {
+  if (!selected.size) return;
+  const items = Array.from(selected).map(i => libraryComics[i]).filter(Boolean);
+  const ok = await askConfirm(items);
+  if (!ok) return;
+
+  const resp = await fetch('/api/library/delete', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({dirs: items.map(c => c.name)}),
+  });
+  const data = await resp.json();
+  if (!data.ok) { toast(data.error || '删除失败'); return; }
+  showDeleteProgress();
+  pollDelete();
+}
+
+let confirmResolve = null;
+
+function askConfirm(items) {
+  return new Promise(resolve => {
+    confirmResolve = resolve;
+    document.getElementById('confirmTitle').textContent =
+      '确认删除 ' + items.length + ' 部漫画？';
+    document.getElementById('confirmList').innerHTML = items.map(c =>
+      '<div>' + esc(c.title) + '<span>' + c.chapters + ' 章</span></div>').join('');
+    document.getElementById('confirmOverlay').style.display = 'flex';
+  });
+}
+
+function closeConfirm(agree) {
+  document.getElementById('confirmOverlay').style.display = 'none';
+  const resolve = confirmResolve;
+  confirmResolve = null;
+  if (resolve) resolve(agree === true);
+}
+
+function showDeleteProgress() {
+  document.getElementById('delTitle').textContent = '正在删除…';
+  document.getElementById('delBar').style.width = '0%';
+  document.getElementById('delText').textContent = '正在统计文件…';
+  document.getElementById('delOverlay').style.display = 'flex';
+}
+
+function pollDelete() {
+  clearInterval(deleteTimer);
+  deleteTimer = setInterval(async () => {
+    let s;
+    try { s = await jget('/api/library/delete/status'); } catch (e) { return; }
+    const pct = s.total ? Math.floor(s.done * 100 / s.total) : 0;
+    document.getElementById('delBar').style.width = pct + '%';
+    document.getElementById('delText').textContent = s.stage === 'counting'
+      ? '正在统计文件…'
+      : '已删除 ' + s.done + ' / ' + s.total + ' 个文件（' + pct + '%）';
+    if (s.finished) {
+      clearInterval(deleteTimer);
+      deleteTimer = null;
+      document.getElementById('delBar').style.width = '100%';
+      document.getElementById('delTitle').textContent = s.message || '删除完成';
+      document.getElementById('delText').textContent = s.errors.length
+        ? s.errors.slice(0, 3).join('\n')
+        : '已从磁盘删除';
+      setTimeout(() => {
+        document.getElementById('delOverlay').style.display = 'none';
+        location.reload();
+      }, 1200);
+    }
+  }, 600);
+}
+
+function openComicDir(index) {
+  const comic = libraryComics[index];
+  if (!comic) return;
+  location.href = '/view?dir=' + encodeURIComponent(comic.dir);
+}
+
+async function loadComic() {
+  if (!DIR) { document.getElementById('vTitle').textContent = '缺少 dir 参数'; return; }
+  const data = await jget('/api/comic?dir=' + encodeURIComponent(DIR));
+  if (data.error) {
+    document.getElementById('vTitle').textContent = '打不开';
+    document.getElementById('hint').textContent = data.error;
+    document.getElementById('listView').style.display = 'none';
+    document.getElementById('empty').style.display = 'block';
+    return;
+  }
+  document.getElementById('vTitle').textContent = data.title || '漫画';
+  document.getElementById('vSub').textContent = '共 ' + data.chapters.length + ' 章';
+  document.title = (data.title || '漫画') + ' - 阅读';
+  chapters = data.chapters;
+  updateSub();
+  renderList();
+
+  // 支持直接用 ?ch=<章节目录> 打开某一章（方便收藏/分享链接）
+  const auto = new URLSearchParams(location.search).get('ch');
+  if (auto) {
+    const pos = chapters.findIndex(c => c.dir === auto);
+    if (pos >= 0) openChapter(pos, {push: false});
+  }
+}
+
+function renderList() {
+  document.getElementById('listView').innerHTML = chapters.map(c => `
+    <div class="ch${c.notice ? ' notice' : ''}" onclick="openChapter(${c.index})">
+      <div class="label">${esc(c.label)}${c.notice ? '<span class="tag">公告</span>' : ''}</div>
+      <div class="cname">${esc(c.name || '')}</div>
+      <div class="count">${c.count} 页</div>
+    </div>`).join('');
+}
+
+/** 顶部统计：正章数不含公告条目 */
+function updateSub() {
+  const notices = chapters.filter(c => c.notice).length;
+  if (notices) {
+    document.getElementById('vSub').textContent =
+      '共 ' + (chapters.length - notices) + ' 章（另有 ' + notices + ' 条公告）';
+  } else {
+    document.getElementById('vSub').textContent = '共 ' + chapters.length + ' 章';
+  }
+}
+
+async function openChapter(index, opts) {
+  if (loading) return;
+  const chapter = chapters[index];
+  if (!chapter) return;
+  // 每次进章都写一条历史，浏览器后退才能回到上一章而不是退回下载页
+  if ((!opts || opts.push !== false) && DIR) {
+    try { history.pushState({ch: chapter.dir}, '', viewUrl(chapter.dir)); } catch (e) {}
+  }
+  loading = true;
+  current = index;
+
+  document.getElementById('listView').style.display = 'none';
+  document.getElementById('hint').style.display = 'none';
+  document.getElementById('readerView').style.display = 'block';
+  document.getElementById('backBtn').style.display = '';
+  document.getElementById('prevBtn').style.display = '';
+  document.getElementById('nextBtn').style.display = '';
+  document.getElementById('prevBtn').disabled = index <= 0;
+  document.getElementById('nextBtn').disabled = index >= chapters.length - 1;
+  document.getElementById('vTitle').textContent = chapter.label;
+  document.getElementById('vSub').textContent =
+    (chapter.name ? chapter.name + ' · ' : '') + chapter.count + ' 页';
+
+  const pages = document.getElementById('pages');
+  pages.innerHTML = '<div class="ph">加载中…</div>';
+  window.scrollTo(0, 0);
+
+  const data = await jget('/api/chapter?dir=' + encodeURIComponent(DIR)
+    + '&ch=' + encodeURIComponent(chapter.dir));
+  if (current !== index) { loading = false; return; }  // 期间切了别的章
+
+  if (data.error || !data.images.length) {
+    pages.innerHTML = '<div class="ph">' + esc(data.error || '这一章没有图片') + '</div>';
+    loading = false;
+    return;
+  }
+  pages.innerHTML = data.images.map((src, i) =>
+    `<img src="${src}" loading="${i < 3 ? 'eager' : 'lazy'}" alt="第 ${i + 1} 页">`
+  ).join('');
+  loading = false;
+}
+
+function showList(opts) {
+  current = -1;
+  if ((!opts || opts.push !== false) && DIR) {
+    try { history.pushState({view: 'list'}, '', viewUrl('')); } catch (e) {}
+  }
+  document.getElementById('readerView').style.display = 'none';
+  document.getElementById('listView').style.display = '';
+  document.getElementById('backBtn').style.display = 'none';
+  document.getElementById('prevBtn').style.display = 'none';
+  document.getElementById('nextBtn').style.display = 'none';
+  document.getElementById('vTitle').textContent =
+    document.title.replace(' - 阅读', '');
+  updateSub();
+  window.scrollTo(0, 0);
+}
+
+function stepChapter(delta) {
+  const target = current + delta;
+  if (target < 0 || target >= chapters.length) return;
+  openChapter(target);
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (confirmResolve) { closeConfirm(false); return; }
+    if (picking) { exitPick(); return; }
+  }
+  if (current < 0) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') stepChapter(1);
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') stepChapter(-1);
+  if (e.key === 'Escape') showList();
+});
+
+/* 浏览器前进/后退：在章节之间回退，而不是退回下载页 */
+window.addEventListener('popstate', e => {
+  if (!DIR || !chapters.length) return;
+  const state = e.state || {};
+  if (state.ch) {
+    const pos = chapters.findIndex(c => c.dir === state.ch);
+    if (pos >= 0) openChapter(pos, {push: false});
+    return;
+  }
+  showList({push: false});
+});
+
+if (DIR) {
+  const autoChapter = new URLSearchParams(location.search).get('ch');
+  try {
+    history.replaceState(autoChapter ? {ch: autoChapter} : {view: 'list'}, '', location.href);
+  } catch (e) {}
+  loadComic();
+} else {
+  loadLibrary();
+}
+</script>
+</body>
+</html>

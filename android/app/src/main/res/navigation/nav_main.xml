@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_main"
+    app:startDestination="@id/mainFragment">
+
+    <fragment
+        android:id="@+id/mainFragment"
+        android:name="com.example.album.fragment.MainFragment"
+        android:label="fragment_main"
+        tools:layout="@layout/fragment_main" >
+        <action
+            android:id="@+id/action_mainFragment_to_galleryFragment"
+            app:destination="@id/galleryFragment" />
+        <action
+            android:id="@+id/action_mainFragment_to_imageFragment"
+            app:destination="@id/imageFragment" />
+        <action
+            android:id="@+id/action_mainFragment_to_recycleFragment"
+            app:destination="@id/recycleFragment" />
+        <action
+            android:id="@+id/action_mainFragment_to_videoFragment"
+            app:destination="@id/videoFragment" />
+        <action
+            android:id="@+id/action_mainFragment_to_videoActivity"
+            app:destination="@id/videoActivity" />
+    </fragment>
+    <fragment
+        android:id="@+id/galleryFragment"
+        android:name="com.example.album.fragment.GalleryFragment"
+        android:label="GalleryFragment"
+        tools:layout="@layout/fragment_gallery">
+        <action
+            android:id="@+id/action_galleryFragment_to_imageFragment4"
+            app:destination="@id/imageFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/imageFragment"
+        android:name="com.example.album.fragment.ImageFragment"
+        android:label="fragment_image"
+        tools:layout="@layout/fragment_image" />
+    <fragment
+        android:id="@+id/comicFragment"
+        android:name="com.example.album.fragment.ComicFragment"
+        android:label="fragment_comic"
+        tools:layout="@layout/fragment_comic" />
+    <fragment
+        android:id="@+id/recycleFragment"
+        android:name="com.example.album.fragment.RecycleFragment"
+        android:label="fragment_recycle"
+        tools:layout="@layout/fragment_recycle" />
+    <fragment
+        android:id="@+id/videoFragment"
+        android:name="com.example.album.fragment.VideoFragment"
+        android:label="fragment_video"
+        tools:layout="@layout/fragment_video" />
+    <activity
+        android:id="@+id/videoActivity"
+        android:name="com.example.album.activity.VideoActivity"
+        android:label="activity_video"
+        tools:layout="@layout/activity_video" />
+    <activity
+        android:id="@+id/textActivity"
+        android:name="com.example.album.activity.TextActivity"
+        android:label="activity_text"
+        tools:layout="@layout/activity_text" />
+</navigation>

@@ -1,0 +1,55 @@
+# ---- 构建产物（build.bat 生成，内含 windeployqt 的 Qt DLL / FFmpeg DLL / exe）----
+build/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+*.ninja
+.ninja_deps
+.ninja_log
+
+# ---- 二进制 ----
+*.exe
+*.dll
+*.pdb
+*.ilk
+*.obj
+*.lib
+
+# ---- 构建与运行日志 ----
+*.log
+build-log.txt
+*.tmp
+*.bak
+*.orig
+*.rej
+
+# ---- IDE / 编辑器 ----
+.vs/
+.vscode/
+.idea/
+.qtc_clangd/
+*.user
+
+# ---- 密钥与本地私有配置（绝不入库）----
+.env
+.env.*
+*.local.json
+*.jks
+*.keystore
+*.p12
+*.pfx
+keystore.properties
+signing.properties
+secrets.properties
+comic-tools/*.local.json
+comic-tools/site.local.json
+
+# ---- 漫画下载工具：代码入库，本地设置和临时测试输出不入库 ----
+comic-tools/__pycache__/
+comic-tools/comic_web_settings.json
+comic-tools/_bat_test.*
+
+# ---- 本地漫画库：下载内容不入库 ----
+comic-library/
+comic-test/
+*.zip

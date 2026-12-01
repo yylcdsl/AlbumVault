@@ -1,0 +1,4 @@
+# 源码统一 LF，批处理保持 CRLF（cmd 需要）
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf

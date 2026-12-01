@@ -1,0 +1,28 @@
+# ---- 操作系统与编辑器 ----
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+.vs/
+
+# ---- 日志与临时文件 ----
+*.log
+*.tmp
+*.bak
+*.orig
+*.rej
+
+# ---- 密钥、签名与本机配置（绝不入库）----
+.env
+.env.*
+*.local.json
+*.jks
+*.keystore
+*.p12
+*.pfx
+keystore.properties
+signing.properties
+secrets.properties
+
+# ---- 构建产物由 pc/.gitignore 与 android/.gitignore 分别处理 ----

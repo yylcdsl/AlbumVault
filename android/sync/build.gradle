@@ -1,0 +1,43 @@
+apply plugin: 'com.android.library'
+apply plugin: 'kotlin-android'
+apply plugin: 'kotlin-android-extensions'
+
+android {
+    compileSdkVersion 29
+    buildToolsVersion "29.0.3"
+
+    defaultConfig {
+        minSdkVersion 16
+        targetSdkVersion 29
+        versionCode 1
+        versionName "1.0"
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(dir: "libs", include: ["*.jar"])
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"
+
+    // 复用现有文件命名/目录规则与私密文件实体
+    api project(':viewmodel')
+    api project(':model')
+    api project(':utils')
+
+    // SyncManager 通过 LiveData 把状态抛给 UI
+    api 'androidx.lifecycle:lifecycle-livedata:2.2.0'
+
+    testImplementation 'junit:junit:4.12'
+    // 本地单测里的 org.json 需要 JVM 实现（android.jar 里的只是桩）
+    testImplementation 'org.json:json:20180813'
+    androidTestImplementation 'androidx.test.ext:junit:1.1.2'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.3.0'
+}

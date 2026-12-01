@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+    <data>
+        <variable
+            name="viewModel"
+            type="com.example.viewmodel.MainViewModel" />
+        <import type="android.view.View"/>
+    </data>
+    <!-- 顶栏：查看模式下放导入/同步/切换显示；编辑模式下只保留「退出」和「全选」，
+         具体的置顶/发送/删除移到下方操作条，避免一行挤五六个按钮 -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/ll_select_image_operation"
+            android:background="@color/dimGray"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/iv_switch_display"
+                android:paddingLeft="12dp"
+                android:paddingRight="4dp"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:src="@drawable/ic_view_list_24"
+                android:visibility="@{viewModel.pageModel == 0 ? View.VISIBLE : View.GONE}"
+                app:layout_constraintLeft_toLeftOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent"/>
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/iv_device_sync"
+                android:paddingLeft="4dp"
+                android:paddingRight="4dp"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:src="@drawable/ic_device_sync_24"
+                android:visibility="@{viewModel.pageModel == 0 ? View.VISIBLE : View.GONE}"
+                app:layout_constraintRight_toLeftOf="@id/iv_add_image"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent"/>
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/iv_add_image"
+                android:paddingLeft="4dp"
+                android:paddingRight="12dp"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:src="@drawable/ic_add_image_24"
+                android:visibility="@{viewModel.pageModel == 0 ? View.VISIBLE : View.GONE}"
+                app:layout_constraintRight_toRightOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent"/>
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btn_recover_encrypt_file"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingLeft="14dp"
+                android:paddingRight="14dp"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                android:background="@android:color/transparent"
+                android:visibility="@{viewModel.pageModel == 0 ? View.GONE : View.VISIBLE}"
+                app:layout_constraintLeft_toLeftOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent"
+                android:text="@{viewModel.selectInfo}"/>
+
+            <TextView
+                android:id="@+id/tv_select_count"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="@color/white"
+                android:alpha="0.75"
+                android:visibility="@{viewModel.pageModel == 0 || viewModel.selectNumber == 0 ? View.GONE : View.VISIBLE}"
+                app:layout_constraintLeft_toRightOf="@id/btn_recover_encrypt_file"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent"
+                android:text="@{@string/select_count(viewModel.selectNumber)}"/>
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btn_select_all_encrypt"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingLeft="14dp"
+                android:paddingRight="14dp"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                android:background="@android:color/transparent"
+                android:visibility="@{viewModel.pageModel == 0 ? View.GONE : View.VISIBLE}"
+                app:layout_constraintRight_toRightOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent"
+                android:text="@string/selectAll"/>
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:padding="5px"
+            android:id="@+id/rv_selected_image_list"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            app:layout_constraintTop_toBottomOf="@+id/ll_select_image_operation"
+            app:layout_constraintBottom_toTopOf="@+id/ll_edit_actions"
+            app:layout_constraintVertical_bias="0.0"
+            tools:layout_editor_absoluteX="1dp"
+            tools:listitem="@layout/item_private_image" />
+
+        <!-- 编辑模式操作条：三个等宽按钮，单行放得下且靠近拇指 -->
+        <LinearLayout
+            android:id="@+id/ll_edit_actions"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:orientation="horizontal"
+            android:background="@color/dimGray"
+            android:visibility="@{viewModel.pageModel == 0 || viewModel.selectNumber == 0 ? View.GONE : View.VISIBLE}"
+            app:layout_constraintBottom_toBottomOf="parent">
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btn_pin"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingLeft="4dp"
+                android:paddingRight="4dp"
+                android:maxLines="1"
+                android:textSize="14sp"
+                android:textColor="@color/white"
+                android:background="@android:color/transparent"
+                android:visibility="@{viewModel.selectNumber == 0 ? View.GONE : View.VISIBLE}"
+                android:text="@string/pin_top"/>
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center_vertical"
+                android:background="#40FFFFFF"/>
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btn_send_to_pc"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingLeft="4dp"
+                android:paddingRight="4dp"
+                android:maxLines="1"
+                android:textSize="14sp"
+                android:textColor="@color/white"
+                android:background="@android:color/transparent"
+                android:visibility="@{viewModel.selectNumber == 0 ? View.GONE : View.VISIBLE}"
+                android:text="@string/send_to_pc"/>
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center_vertical"
+                android:background="#40FFFFFF"/>
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btn_del_encrypt_file"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingLeft="4dp"
+                android:paddingRight="4dp"
+                android:maxLines="1"
+                android:textSize="14sp"
+                android:textColor="@color/white"
+                android:background="@android:color/transparent"
+                android:visibility="@{viewModel.selectNumber == 0 ? View.GONE : View.VISIBLE}"
+                android:text="@string/delete"/>
+        </LinearLayout>
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</layout>

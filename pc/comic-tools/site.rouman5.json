@@ -1,0 +1,13 @@
+{
+  "_comment": "rouman5.com 站点配置（2026-11-22 结构）：Next.js RSC 页面，章节图片地址只出现在脚本文本里，靠脚本扫描兜底识别",
+  "title_selector": "h1",
+  "chapter_link_selector": "div.site-chapters a",
+  "chapter_title_strip_pattern": "\\s*↗\\s*$",
+  "image_selector": "div.site-reader-canvas img",
+  "image_url_pattern": "kelv47\\.xyz",
+  "image_attrs": ["src", "data-src"],
+  "max_auto_images": 500,
+  "headers": {
+    "Referer": "https://rouman5.com/"
+  }
+}

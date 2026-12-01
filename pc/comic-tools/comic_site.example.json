@@ -1,0 +1,30 @@
+{
+  "_comment": "复制为 site.json 后按目标站点修改。选择器用浏览器开发者工具（F12）复制。",
+  "title_selector": "h1",
+  "subtitle_selector": null,
+  "cover_selector": null,
+  "chapter_link_selector": ".chapter-list a",
+  "chapter_link_attr": "href",
+  "chapter_title_attr": null,
+  "chapter_title_strip_pattern": null,
+  "list_next_selector": null,
+  "reverse_chapters": false,
+  "image_selector": "#chapter-content img",
+  "image_attrs": [
+    "data-src",
+    "data-original",
+    "data-lazy-src",
+    "data-original-src",
+    "data-url",
+    "src"
+  ],
+  "chapter_next_selector": null,
+  "image_url_pattern": null,
+  "image_alt_pattern": "page\\s*\\d+|第\\s*\\d+\\s*页",
+  "max_auto_images": 500,
+  "max_list_pages": 20,
+  "max_chapter_pages": 50,
+  "headers": {
+    "Referer": null
+  }
+}

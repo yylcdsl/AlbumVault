@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>漫画下载</title>
+<style>
+  :root {
+    --bg:#16171b; --card:#1f2127; --card2:#262932; --line:#333744;
+    --fg:#e6e8ee; --muted:#8d93a3; --accent:#4f8cff; --ok:#43b581;
+    --warn:#e0a000; --err:#e05c5c;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; padding:24px; background:var(--bg); color:var(--fg);
+    font:14px/1.6 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  .wrap { max-width:1000px; margin:0 auto; }
+  h1 { font-size:20px; margin:0 0 4px; font-weight:600; }
+  .hint { color:var(--muted); font-size:13px; margin-bottom:20px; }
+  .panel {
+    background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:16px; margin-bottom:16px;
+  }
+  .panel h2 { font-size:14px; margin:0 0 12px; color:var(--muted); font-weight:600;
+    letter-spacing:.5px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+  label { color:var(--muted); font-size:13px; min-width:72px; }
+  input[type=text], input[type=number], textarea {
+    background:var(--card2); border:1px solid var(--line); border-radius:8px;
+    color:var(--fg); padding:8px 10px; font:inherit; outline:none;
+  }
+  input[type=text]:focus, textarea:focus { border-color:var(--accent); }
+  input[type=text] { flex:1; min-width:200px; }
+  input[type=number] { width:78px; }
+  textarea { width:100%; min-height:96px; resize:vertical; font-family:Consolas, monospace; }
+  button {
+    background:var(--card2); color:var(--fg); border:1px solid var(--line);
+    border-radius:8px; padding:8px 14px; font:inherit; cursor:pointer;
+    transition:.15s;
+  }
+  button:hover { border-color:var(--accent); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.primary:hover { filter:brightness(1.1); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.small { padding:4px 10px; font-size:12px; }
+  .task {
+    background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:14px 16px; margin-bottom:12px;
+  }
+  .task-top { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
+  .task-title { font-size:15px; font-weight:600; word-break:break-all; }
+  .task-url { color:var(--muted); font-size:12px; word-break:break-all; margin-top:2px; }
+  .badge {
+    font-size:12px; padding:2px 9px; border-radius:20px; white-space:nowrap;
+    border:1px solid currentColor;
+  }
+  .badge.queued { color:var(--muted); }
+  .badge.running { color:var(--accent); }
+  .badge.done { color:var(--ok); }
+  .badge.failed { color:var(--err); }
+  .badge.cancelled { color:var(--warn); }
+  .bar {
+    height:6px; background:var(--card2); border-radius:4px; overflow:hidden;
+    margin:12px 0 8px;
+  }
+  .bar-fill { height:100%; background:var(--accent); width:0; transition:width .3s; }
+  .bar-fill.ok { background:var(--ok); }
+  .bar.indeterminate .bar-fill { width:40%; animation:barSlide 1.4s ease-in-out infinite; }
+  @keyframes barSlide {
+    0% { transform:translateX(-100%); }
+    100% { transform:translateX(250%); }
+  }
+  .meta { display:flex; gap:18px; flex-wrap:wrap; font-size:13px; color:var(--muted); }
+  .meta .num { color:var(--fg); font-family:Consolas, monospace; }
+  .cur { color:var(--fg); font-size:13px; margin-top:6px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .actions { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  .empty { color:var(--muted); text-align:center; padding:32px 0; }
+  .url-row { display:flex; gap:8px; align-items:center; margin-bottom:8px; }
+  .url-row input { flex:1; min-width:0; }
+  .log {
+    margin-top:10px; background:#12131a; border:1px solid var(--line);
+    border-radius:8px; padding:10px; max-height:180px; overflow:auto;
+    font-family:Consolas, monospace; font-size:12px; color:var(--muted);
+    white-space:pre-wrap; display:none;
+  }
+  .toast {
+    position:fixed; left:50%; bottom:28px; transform:translateX(-50%);
+    background:var(--card2); border:1px solid var(--line); border-radius:8px;
+    padding:10px 18px; font-size:13px; opacity:0; pointer-events:none;
+    transition:.25s; z-index:9;
+  }
+  .toast.show { opacity:1; }
+  .err-text { color:var(--err); font-size:13px; margin-top:8px; }
+  .overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,.55); display:flex;
+    align-items:center; justify-content:center; z-index:20;
+  }
+  .dialog {
+    background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:20px 22px; width:min(580px, 92vw); box-shadow:0 14px 44px rgba(0,0,0,.5);
+  }
+  .dialog h3 { margin:0 0 12px; font-size:15px; }
+  .dialog .kv { font-size:13px; color:var(--muted); line-height:1.9; word-break:break-all; }
+  .dialog .kv b { color:var(--fg); font-weight:500; }
+  .dialog .actions { display:flex; gap:8px; justify-content:flex-end; margin-top:18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="row" style="justify-content:space-between;align-items:center">
+    <h1 style="margin:0">漫画下载</h1>
+    <button onclick="openLibrary()">查看已下载</button>
+  </div>
+  <div class="hint">每个地址一个输入框，可以增删。关掉这个网页不影响下载，但要关掉那个黑色命令行窗口下载才会停。</div>
+
+  <div class="panel">
+    <h2>设置</h2>
+    <div class="row">
+      <label>保存路径</label>
+      <input type="text" id="saveDir" placeholder="例如 D:\Comics">
+      <button class="small" onclick="openPath()">打开</button>
+    </div>
+    <div class="row">
+      <label>每部线程</label>
+      <input type="number" id="workers" min="1" max="32">
+      <label style="min-width:auto">同时下载</label>
+      <input type="number" id="maxParallel" min="1" max="6">
+      <label style="min-width:auto">测试章数</label>
+      <input type="number" id="testChapters" min="1" max="20">
+      <button class="small" onclick="saveSettings()">保存设置</button>
+    </div>
+  </div>
+
+  <div class="panel" id="moveBox" style="display:none">
+    <h2>迁移漫画库</h2>
+    <div class="hint" id="moveText" style="margin:0 0 8px"></div>
+    <div class="bar"><div class="bar-fill" id="moveBar"></div></div>
+    <div class="cur" id="moveCurrent"></div>
+    <div class="actions">
+      <button class="small" onclick="hideMoveBox()">关闭</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>添加漫画地址</h2>
+    <div id="urlList"></div>
+    <div class="row" style="margin-top:6px">
+      <button class="small" onclick="addUrlRow()">+ 添加一个地址</button>
+    </div>
+    <div class="row" style="margin-top:10px;margin-bottom:0">
+      <button class="primary" onclick="addTasks('download')">下载</button>
+      <button onclick="addTasks('test')">测试（只下前几章）</button>
+      <span class="hint" style="margin:0">已下好的页会自动跳过，可以重复添加</span>
+    </div>
+  </div>
+
+  <div class="row" style="justify-content:space-between">
+    <h2 style="margin:0;color:var(--muted);font-size:14px;letter-spacing:.5px">任务</h2>
+    <button class="small" onclick="clearFinished()">清理已结束</button>
+  </div>
+
+  <div id="tasks" style="margin-top:12px"></div>
+  <div class="empty" id="empty">还没有任务</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+let settings = {};
+let lastTasks = [];
+const expanded = new Set();
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+async function jget(url) {
+  const r = await fetch(url, {cache: 'no-store'});
+  return r.json();
+}
+async function jpost(url, body) {
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body || {})
+  });
+  return r.json();
+}
+
+async function loadSettings() {
+  const data = await jget('/api/settings');
+  settings = data.settings || {};
+  document.getElementById('saveDir').value = settings.save_dir || '';
+  document.getElementById('workers').value = settings.workers || 6;
+  document.getElementById('maxParallel').value = settings.max_parallel || 2;
+  document.getElementById('testChapters').value = settings.test_chapters || 3;
+}
+
+let pendingPatch = null;
+let moveTimer = null;
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g,
+    c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+}
+
+function fmtSize(n) {
+  n = Number(n) || 0;
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let i = 0;
+  while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+  return (i === 0 || n >= 10 ? n.toFixed(0) : n.toFixed(1)) + ' ' + units[i];
+}
+
+async function saveSettings() {
+  const patch = {
+    save_dir: document.getElementById('saveDir').value,
+    workers: Number(document.getElementById('workers').value),
+    max_parallel: Number(document.getElementById('maxParallel').value),
+    test_chapters: Number(document.getElementById('testChapters').value),
+  };
+  pendingPatch = patch;
+  const data = await jpost('/api/settings', {settings: patch});
+  if (data.need_migrate) { showMoveDialog(data); return; }
+  finishSave(data);
+}
+
+function finishSave(data) {
+  if (data.error) { toast(data.error); return; }
+  settings = data.settings || settings;
+  toast('设置已保存');
+}
+
+async function applySettingsOnly() {
+  closeDialog();
+  if (!pendingPatch) return;
+  const data = await jpost('/api/settings', {settings: pendingPatch, skip_migrate: true});
+  finishSave(data);
+}
+
+function closeDialog() {
+  const el = document.getElementById('moveDialog');
+  if (el) el.remove();
+}
+
+function showMoveDialog(info) {
+  closeDialog();
+  const mask = document.createElement('div');
+  mask.className = 'overlay';
+  mask.id = 'moveDialog';
+  const linksNote = info.links_from === info.links_to ? '' :
+    `<br>「导入列表」会跟着换到 <b>${esc(info.links_to)}</b>，` +
+    `私有相册里配的导入路径要相应改一下。`;
+  mask.innerHTML = `
+    <div class="dialog">
+      <h3>保存路径改了，旧漫画要一起搬过去吗？</h3>
+      <div class="kv">
+        原路径：<b>${esc(info.from)}</b><br>
+        新路径：<b>${esc(info.to)}</b><br>
+        旧目录里还有 <b>${info.comics}</b> 部漫画
+        ${linksNote}
+      </div>
+      <div class="kv" style="margin-top:10px">
+        迁移是整体搬走：同一块盘几乎瞬时完成；跨盘会逐文件复制，页面上会显示进度。
+      </div>
+      <div class="actions">
+        <button class="small" onclick="closeDialog()">取消</button>
+        <button class="small" id="btnSkip">只改路径</button>
+        <button class="primary" id="btnMove">迁移并保存</button>
+      </div>
+    </div>`;
+  document.body.appendChild(mask);
+  mask.querySelector('#btnMove').onclick = () => startMove(info.to);
+  mask.querySelector('#btnSkip').onclick = () => applySettingsOnly();
+}
+
+async function startMove(to) {
+  closeDialog();
+  const r = await jpost('/api/library/move', {to});
+  if (!r.ok) { toast(r.error || '迁移失败'); return; }
+  pollMove();
+}
+
+async function pollMove() {
+  clearTimeout(moveTimer);
+  const s = await jget('/api/library/move/status');
+  renderMove(s);
+  if (s.running) {
+    moveTimer = setTimeout(pollMove, 700);
+  } else if (s.stage === 'done') {
+    toast('迁移完成');
+    loadSettings();
+    refresh();
+  } else if (s.stage === 'error') {
+    toast('迁移失败：' + (s.error || '未知错误'));
+  }
+}
+
+function hideMoveBox() {
+  clearTimeout(moveTimer);
+  document.getElementById('moveBox').style.display = 'none';
+}
+
+function renderMove(s) {
+  const box = document.getElementById('moveBox');
+  box.style.display = '';
+  const bar = document.getElementById('moveBar');
+  const text = document.getElementById('moveText');
+  const cur = document.getElementById('moveCurrent');
+  const labels = {
+    move: '正在搬运文件', links: '正在修复「导入列表」书名联接',
+    save: '正在写入新保存路径', sync: '正在同步导入列表',
+    done: '迁移完成', error: '迁移失败', idle: ''
+  };
+  const title = labels[s.stage] || s.stage;
+  if (s.stage === 'move') {
+    if (s.total_files > 0) {
+      const pct = Math.round((s.done_files / s.total_files) * 100);
+      text.textContent = `${title}：${s.done_files} / ${s.total_files} 个文件，` +
+        `${fmtSize(s.done_bytes)} / ${fmtSize(s.total_bytes)}`;
+      bar.parentElement.classList.remove('indeterminate');
+      bar.style.width = pct + '%';
+      bar.classList.toggle('ok', pct >= 100);
+    } else {
+      // 文件总数未知（边搬边数），用不确定进度条
+      text.textContent = `${title}：已搬 ${s.done_files} 个文件（${fmtSize(s.done_bytes)}）`;
+      bar.parentElement.classList.add('indeterminate');
+      bar.style.width = '';
+      bar.classList.remove('ok');
+    }
+    cur.textContent = s.current || '';
+  } else {
+    bar.parentElement.classList.remove('indeterminate');
+    text.textContent = title + (s.stage === 'error' ? '：' + (s.error || '') : '');
+    bar.style.width = '100%';
+    bar.classList.toggle('ok', s.stage === 'done');
+    if (s.stage === 'done') {
+      const warn = (s.warnings && s.warnings.length)
+        ? `（${s.warnings.length} 条提示，详见控制台输出）` : '';
+      cur.textContent = `已从 ${s.from} 搬到 ${s.to}${warn}`;
+    } else {
+      cur.textContent = '';
+    }
+  }
+}
+
+async function openPath(path) {
+  const target = path || document.getElementById('saveDir').value;
+  const data = await jpost('/api/open', {path: target});
+  if (!data.ok) toast('目录不存在：' + target);
+}
+
+/** 查看已下载：新标签页列出保存目录下的漫画（封面网格），不依赖任务列表 */
+function openLibrary() {
+  window.open('/view', '_blank');
+}
+
+/** 按任务 id 取路径，在新标签页打开阅读器 */
+function viewComic(id) {
+  const t = lastTasks.find(x => x.id === id);
+  if (!t || !t.comic_dir) { toast('这个任务还没有生成漫画目录'); return; }
+  window.open('/view?dir=' + encodeURIComponent(t.comic_dir), '_blank');
+}
+
+function addUrlRow(value) {
+  const list = document.getElementById('urlList');
+  const row = document.createElement('div');
+  row.className = 'url-row';
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'url-input';
+  input.placeholder = 'https://rouman5.com/books/...';
+  input.value = value || '';
+  const del = document.createElement('button');
+  del.className = 'small';
+  del.textContent = '删除';
+  del.onclick = () => {
+    row.remove();
+    // 至少保留一个输入框，避免页面上什么都没有
+    if (!list.querySelectorAll('.url-row').length) addUrlRow();
+  };
+  row.appendChild(input);
+  row.appendChild(del);
+  list.appendChild(row);
+  return input;
+}
+
+async function addTasks(mode) {
+  const raw = [...document.querySelectorAll('.url-input')]
+    .map(el => el.value.trim()).filter(Boolean);
+  if (!raw.length) { toast('先填至少一个地址'); return; }
+  const data = await jpost('/api/tasks', {urls: raw, mode});
+  if (data.added) {
+    // 只清空已提交的那几个输入框，保留删到只剩一个的空框
+    const list = document.getElementById('urlList');
+    list.querySelectorAll('.url-row').forEach(row => {
+      const input = row.querySelector('.url-input');
+      if (raw.includes(input.value.trim())) input.value = '';
+    });
+    if (!list.querySelectorAll('.url-row').length) addUrlRow();
+    toast(`已添加 ${data.added} 个任务`);
+    refresh();
+  } else {
+    toast('没有识别到合法地址（需要 http/https 开头）');
+  }
+}
+
+async function cancelTask(id) {
+  await jpost('/api/tasks/cancel', {id});
+  refresh();
+}
+async function removeTask(id) {
+  const data = await jpost('/api/tasks/remove', {id});
+  if (!data.ok) toast('正在下载的任务不能移除，可以先取消');
+  refresh();
+}
+async function clearFinished() {
+  const data = await jpost('/api/tasks/clear');
+  toast(`清理了 ${data.removed} 条记录`);
+  refresh();
+}
+function toggleLog(id) {
+  if (expanded.has(id)) expanded.delete(id); else expanded.add(id);
+  render();
+}
+
+const STATUS_TEXT = {
+  queued: '排队中', running: '下载中', done: '完成',
+  failed: '失败', cancelled: '已取消'
+};
+
+function fmtDuration(sec) {
+  if (!sec) return '-';
+  if (sec < 60) return sec.toFixed(0) + ' 秒';
+  const m = Math.floor(sec / 60), s = Math.round(sec % 60);
+  if (m < 60) return `${m} 分 ${s} 秒`;
+  return `${Math.floor(m/60)} 时 ${m%60} 分`;
+}
+
+function render() {
+  const box = document.getElementById('tasks');
+  const list = lastTasks;
+  document.getElementById('empty').style.display = list.length ? 'none' : 'block';
+  if (!list.length) { box.innerHTML = ''; return; }
+
+  box.innerHTML = list.map(t => {
+    const pct = t.total > 0 ? Math.min(100, Math.round(t.done * 100 / t.total)) : 0;
+    const badge = `<span class="badge ${t.status}">${STATUS_TEXT[t.status] || t.status}</span>`;
+    const title = t.title || (t.mode === 'test' ? '（测试）等待解析标题…' : '等待解析标题…');
+    const modeTag = t.mode === 'test' ? ' · 测试模式' : '';
+
+    let progressText = '';
+    if (t.total > 0) {
+      progressText = `<span class="num">${t.done}/${t.total}</span> 章`;
+    } else if (t.status === 'running') {
+      progressText = '<span class="num">解析中…</span>';
+    } else {
+      progressText = '<span class="num">-</span>';
+    }
+
+    let curPage = '';
+    if (t.status === 'running' && t.cur_page_total > 0) {
+      curPage = `<span>本章 <span class="num">${t.cur_page_done}/${t.cur_page_total}</span> 页</span>`;
+    }
+
+    const logOpen = expanded.has(t.id);
+    const logHtml = `<div class="log" style="display:${logOpen ? 'block' : 'none'}">${
+      (t.log || []).join('\n').replace(/</g, '&lt;') || '（暂无输出）'
+    }</div>`;
+
+    const actions = [];
+    if (t.status === 'queued' || t.status === 'running') {
+      actions.push(`<button class="small" onclick="cancelTask('${t.id}')">取消</button>`);
+    }
+    if (t.comic_dir) {
+      // 只传任务 id：路径里的反斜杠如果直接拼进 onclick 的字符串字面量，
+      // JS 会把 \c \a 之类当成转义序列吃掉，路径就变成 D:codeandroidAlbum...
+      actions.push(`<button class="small" onclick="viewComic('${t.id}')">查看漫画</button>`);
+    }
+    actions.push(`<button class="small" onclick="toggleLog('${t.id}')">${logOpen ? '收起日志' : '查看日志'}</button>`);
+    if (t.status !== 'running' && t.status !== 'queued') {
+      actions.push(`<button class="small" onclick="removeTask('${t.id}')">移除</button>`);
+    }
+
+    return `<div class="task">
+      <div class="task-top">
+        <div>
+          <div class="task-title">${escapeHtml(title)}${modeTag}</div>
+          <div class="task-url">${escapeHtml(t.url)}</div>
+        </div>
+        ${badge}
+      </div>
+      <div class="bar"><div class="bar-fill ${t.status === 'done' ? 'ok' : ''}" style="width:${pct}%"></div></div>
+      <div class="meta">
+        <span>${progressText}</span>
+        <span>已下 <span class="num">${t.pages}</span> 页</span>
+        <span>失败 <span class="num">${t.failures}</span></span>
+        <span>用时 <span class="num">${fmtDuration(t.elapsed)}</span></span>
+        ${curPage}
+      </div>
+      ${t.current && t.status === 'running' ? `<div class="cur">正在下：${escapeHtml(t.current)}</div>` : ''}
+      ${t.error ? `<div class="err-text">${escapeHtml(t.error)}</div>` : ''}
+      <div class="actions">${actions.join('')}</div>
+      ${logHtml}
+    </div>`;
+  }).join('');
+}
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+function escapeAttr(s) { return escapeHtml(s); }
+
+async function refresh() {
+  try {
+    const data = await jget('/api/tasks');
+    const next = data.tasks || [];
+    const changed = JSON.stringify(next) !== JSON.stringify(lastTasks);
+    lastTasks = next;
+    if (changed) render();
+  } catch (e) { /* 服务没起来就先不管 */ }
+}
+
+addUrlRow();
+loadSettings();
+refresh();
+setInterval(refresh, 800);
+</script>
+</body>
+</html>
